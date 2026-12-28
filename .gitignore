@@ -1,0 +1,13 @@
+Screenshots/
+*.apk
+*.keystore
+*.jks
+*.pem
+*.key
+id_ed25519*
+id_rsa*
+.env
+.env.*
+*.log
+*.bak
+.DS_Store

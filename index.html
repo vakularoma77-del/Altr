@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Altare Control Suite</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">A</div>
+      <div>
+        <div>Altare Manager</div>
+        <div class="text-xs text-dim" id="sidebarTeam">Не подключено</div>
+      </div>
+    </div>
+    <div class="nav-group-label">Внутренняя панель (SSH)</div>
+    <button class="nav-item" data-nav="panel_monitor"></button>
+    <button class="nav-item" data-nav="panel_terminal"></button>
+    <button class="nav-item" data-nav="panel_vnc"></button>
+    <button class="nav-item" data-nav="panel_fm"></button>
+    <button class="nav-item" data-nav="panel_snippets"></button>
+    <button class="nav-item" data-nav="panel_bot"></button>
+    <div class="nav-group-label">Altare Cloud API</div>
+    <button class="nav-item" data-nav="overview"></button>
+    <button class="nav-item" data-nav="snapshots"></button>
+    <button class="nav-item" data-nav="files"></button>
+    <button class="nav-item" data-nav="schedules"></button>
+    <button class="nav-item" data-nav="logs"></button>
+    <div class="nav-group-label">Конфигурация</div>
+    <button class="nav-item" data-nav="startup"></button>
+    <button class="nav-item" data-nav="network"></button>
+    <button class="nav-item" data-nav="deploys"></button>
+    <button class="nav-item" data-nav="team"></button>
+    <div class="sidebar-footer">
+      <button class="nav-item" data-nav="settings"></button>
+      <div class="flex gap-1" style="padding: 4px 6px;">
+        <button class="btn btn-sm btn-ghost flex-1" id="sideThemeBtn" style="flex:1"></button>
+        <button class="btn btn-sm btn-ghost hidden" id="sideLockBtn" title="Заблокировать токен"></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-logo" style="width:28px;height:28px;font-size:13px;border-radius:8px;">A</div>
+      </div>
+      <div class="server-select-wrap">
+        <select class="server-select" id="serverSelect" aria-label="Выбор песочницы или приложения">
+          <option value="">Нет приложений</option>
+        </select>
+        <span class="server-select-chev" id="chevIcon"></span>
+      </div>
+      <div class="rate-pill" id="ratePill" title="Оставшиеся запросы API в минуту">API —</div>
+      <div class="topbar-actions">
+        <button class="btn btn-icon" id="refreshBtn" title="Обновить"></button>
+        <button class="btn btn-icon hidden" id="topLockBtn" title="Заблокировать"></button>
+        <button class="btn btn-icon" id="topSettingsBtn" title="Настройки"></button>
+      </div>
+    </header>
+
+    <div class="demo-banner hidden" id="demoBanner">
+      <span><strong>Демо-режим</strong> — показаны тестовые данные песочницы, запросы в сеть не отправляются.</span>
+      <button class="btn btn-sm" id="exitDemoBtn">Выйти</button>
+    </div>
+
+    <main class="content" id="viewRoot"></main>
+    <section id="panelHost" class="panel-host hidden">
+      <div class="panel-subbar" id="panelSubbar">
+        <button class="tab-btn" data-ptab="monitor">Ресурсы</button>
+        <button class="tab-btn" data-ptab="terminal">Терминал</button>
+        <button class="tab-btn" data-ptab="vnc">noVNC</button>
+        <button class="tab-btn" data-ptab="fm">Файлы</button>
+        <button class="tab-btn" data-ptab="snippets">Сниппеты</button>
+        <button class="tab-btn" data-ptab="bot">Боты</button>
+        <span style="flex:1"></span>
+        <span id="panelConnBadge" class="badge">Offline</span>
+        <button class="btn btn-sm" id="panelReconnectBtn" title="Подключить / обновить SSH-сессию" style="min-height:28px;padding:0 8px">↻</button>
+      </div>
+      <div id="panelOfflineBox" class="panel-status-bar hidden"></div>
+      <iframe id="panelFrame" class="panel-frame" src="panel/index.html" title="Sandbox Panel" allow="clipboard-read; clipboard-write"></iframe>
+    </section>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="bnav-btn" data-nav="overview"></button>
+    <button class="bnav-btn" data-nav="snapshots"></button>
+    <button class="bnav-btn" data-nav="panel_monitor"></button>
+    <button class="bnav-btn" data-nav="files"></button>
+    <button class="bnav-btn" data-nav="more"></button>
+  </nav>
+</div>
+
+<!-- Lock Screen -->
+<div class="lock-screen hidden" id="lockScreen">
+  <div class="card lock-card">
+    <div class="flex items-center gap-2 mb-2">
+      <div class="brand-logo">A</div>
+      <div>
+        <div style="font-weight:700;font-size:17px;">Altare Manager</div>
+        <div class="text-xs text-muted">Зашифрованный токен заблокирован</div>
+      </div>
+    </div>
+    <p class="card-muted mt-1 mb-2" id="lockSubTxt">Введите мастер-пароль для расшифровки <span class="mono">ALTARE_TOKEN</span> из локального хранилища (AES-256-GCM).</p>
+    <div id="patternUnlockWrap" class="hidden mb-2">
+      <div class="pattern-wrap">
+        <div id="lockPatternPad" class="pattern-pad" aria-label="Графический ключ"></div>
+        <div class="text-xs text-muted" id="lockPatternHint">Нарисуйте графический ключ</div>
+      </div>
+      <div class="text-xs text-dim" style="text-align:center;margin:10px 0 4px">или <button class="btn btn-sm btn-ghost" type="button" id="togglePwFallbackBtn" style="padding:0 4px;min-height:auto;color:var(--primary)">войти по мастер-паролю</button></div>
+    </div>
+    <form id="unlockForm">
+      <div class="field">
+        <label class="label" for="unlockPass">Мастер-пароль</label>
+        <input class="input" type="password" id="unlockPass" autocomplete="current-password" placeholder="••••••••" required>
+      </div>
+      <div id="unlockError" class="alert alert-danger mb-2 hidden"></div>
+      <button class="btn btn-primary btn-block" type="submit" id="unlockSubmit">Разблокировать</button>
+    </form>
+    <div class="flex justify-between mt-3">
+      <button class="btn btn-sm btn-ghost" id="unlockDemoBtn">Открыть демо</button>
+      <button class="btn btn-sm btn-danger" id="unlockResetBtn">Сбросить токен</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal / Bottom Sheet host -->
+<div class="overlay hidden" id="sheetOverlay" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="sheetTitle"></h3>
+      <button class="btn btn-icon" id="sheetClose" aria-label="Закрыть"></button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-foot hidden" id="sheetFoot"></div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toasts" id="toasts"></div>
+<script src="vendor/nacl-fast.min.js"></script>
+<script src="crypto-ed25519.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
